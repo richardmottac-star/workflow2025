@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<title>Controle de fluxo de trabalho 2025</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<style>
+  :root.theme-dark { --bg:#0b1220; --panel:#101827; --text:#e5e7eb; --muted:#9ca3af; --border:#1f2937; --primary:#3b82f6; --success:#22c55e; --warn:#f59e0b; --danger:#ef4444; --chip:#374151; --input:#0f152a; --thead:#0f1b33; --shadow: 0 10px 25px rgba(0,0,0,.25); }
+  :root.theme-light { --bg:#f8fafc; --panel:#ffffff; --text:#0f172a; --muted:#475569; --border:#e2e8f0; --primary:#1d4ed8; --success:#16a34a; --warn:#d97706; --danger:#dc2626; --chip:#e5e7eb; --input:#f1f5f9; --thead:#e2e8f0; --shadow: 0 10px 25px rgba(0,0,0,.08); }
+  :root.theme-blue { --bg:#e0f2fe; --panel:#ffffff; --text:#0c4a6e; --muted:#0369a1; --border:#bae6fd; --primary:#0284c7; --success:#10b981; --warn:#f59e0b; --danger:#ef4444; --chip:#bae6fd; --input:#e0f2fe; --thead:#dbeafe; --shadow: 0 10px 25px rgba(2,132,199,.15); }
+  *{box-sizing:border-box} html,body{height:100%}
+  body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,Arial;background:var(--bg);color:var(--text);display:grid;grid-template-rows:auto 1fr}
+
+  /* Login */
+  .login-wrap{display:flex;align-items:center;justify-content:center;height:100vh;padding:16px}
+  .login-card{width:min(460px,95vw);background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:16px;box-shadow:var(--shadow)}
+  .login-card h1{margin:0 0 12px;font-size:20px}
+  .login-card .muted{color:var(--muted);font-size:12px;margin-bottom:12px}
+  .login-card input,.login-card button,.login-card select{width:100%;background:var(--input);color:var(--text);border:1px solid var(--border);border-radius:10px;padding:10px;font-size:14px;margin-top:8px}
+  .btn{cursor:pointer;transition:.2s} .btn.primary{background:var(--primary);color:#fff;border-color:var(--primary)}
+  .login-msg{font-size:13px;margin-top:8px} .ok{color:var(--success)} .err{color:var(--danger)}
+
+  /* App header & tabs */
+  header{background:var(--panel);border-bottom:1px solid var(--border);padding:16px;box-shadow:var(--shadow)}
+  .brand{font-weight:700;font-size:18px}
+  .toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  .toolbar input,.toolbar select,.toolbar button{background:var(--input);color:var(--text);border:1px solid var(--border);border-radius:10px;padding:8px 10px;font-size:14px}
+  .btn.danger{background:var(--danger);color:#fff;border-color:var(--danger)}
+  .tabs{display:flex;gap:6px;margin-top:12px;flex-wrap:wrap}
+  .tab{padding:10px 14px;border:1px solid var(--border);border-bottom:none;border-radius:10px 10px 0 0;background:var(--input);cursor:pointer;font-weight:600;color:var(--muted)}
+  .tab.active{background:var(--panel);color:var(--text);border-bottom:1px solid var(--panel)}
+
+  /* Views & cards */
+  main{padding:16px} .view{display:none} .view.active{display:block}
+  .card{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:16px;box-shadow:var(--shadow);margin-bottom:16px}
+  .card h2{margin:0 0 8px;font-size:18px} .card h3{margin:12px 0 8px;font-size:15px;color:var(--muted)}
+
+  /* Grids & inputs */
+  .grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .grid-2{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+  .full{grid-column:1/-1}
+  input,select,textarea{background:var(--input);color:var(--text);border:1px solid var(--border);border-radius:10px;padding:10px;font-size:14px;width:100%}
+  label{font-size:12px;color:var(--muted);margin-bottom:4px;display:inline-block}
+  .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+
+  /* Table */
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  thead th{position:sticky;top:0;background:var(--thead);text-align:left;padding:10px;border-bottom:1px solid var(--border);white-space:nowrap}
+  tbody td{padding:8px;border-bottom:1px solid var(--border);vertical-align:top}
+  tr:hover td{background:var(--input)}
+  .status{padding:4px 10px;border-radius:999px;font-size:12px;border:1px solid var(--border);display:inline-block}
+  .status.EM\ ANDAMENTO{background:#0b3b7a20;color:#1d4ed8}
+  .status.FINALIZADO{background:#0a7a3b20;color:#16a34a}
+  .status.TRAMITADO{background:#0b3b7a20;color:#2563eb}
+  .status.ARQUIVADO{background:#7a0b0b20;color:#dc2626}
+  .status.AGUARDANDO\ DOCUMENTOS,.status.AGUARDANDO\ NO\ NGC,.status.PARA\ FAZER{background:#7a5a0b20;color:#d97706}
+
+  /* KPI, chips, canvas */
+  .kpi{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+  @media(max-width:900px){.kpi{grid-template-columns:repeat(2,1fr)}}
+  .kpi .item{background:var(--input);border:1px solid var(--border);border-radius:12px;padding:12px}
+  .kpi .label{color:var(--muted);font-size:12px}
+  .kpi .value{font-weight:700;font-size:20px;margin-top:4px}
+  .chips{display:flex;flex-wrap:wrap;gap:6px}
+  .chip{background:var(--chip);border:1px solid var(--border);color:var(--text);padding:4px 8px;border-radius:999px;font-size:12px}
+  canvas{background:var(--input);border:1px solid var(--border);border-radius:12px;margin-top:8px}
+
+  /* Toast */
+  .toast{position:fixed;bottom:20px;right:20px;background:var(--panel);color:var(--text);border:1px solid var(--border);border-radius:10px;padding:12px 14px;box-shadow:var(--shadow);opacity:0;transform:translateY(10px);transition:.25s}
+  .toast.show{opacity:1;transform:translateY(0)} .toast.success{border-color:var(--success)} .toast.error{border-color:var(--danger)}
+</style>
+</head>
+<body class="theme-dark">
+
+<!-- LOGIN -->
+<div id="loginView" class="login-wrap">
+  <div class="login-card">
+    <h1>Entrar</h1>
+    <div class="muted">Informe suas credenciais para acessar o sistema.</div>
+    <select id="loginTheme">
+      <option value="theme-dark">Escuro</option>
+      <option value="theme-light">Claro</option>
+      <option value="theme-blue">Azul</option>
+    </select>
+    <input id="loginUser" placeholder="Usuário" autocomplete="username" />
+    <input id="loginPass" placeholder="Senha" type="password" autocomplete="current-password" />
+    <button id="btnLogin" class="btn primary">Entrar</button>
+    <div id="loginMsg" class="login-msg"></div>
+    <hr style="border:none;border-top:1px solid var(--border);margin:14px 0">
+    <div class="muted">Primeiro acesso: cadastre o administrador</div>
+    <input id="setupUser" placeholder="Novo usuário admin" />
+    <input id="setupPass" placeholder="Nova senha admin" type="password" />
+    <button id="btnSetup" class="btn">Criar administrador</button>
+    <div id="setupMsg" class="login-msg"></div>
+  </div>
+</div>
+
+<!-- APP -->
+<header id="appHeader" style="display:none">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+    <div class="brand">Controle de fluxo de trabalho 2025</div>
+    <div class="toolbar">
+      <input type="text" id="globalSearch" placeholder="Busca global (CNPJ, Razão, Processo, Técnico, Assunto...)" style="flex:1;min-width:280px" />
+      <select id="theme"><option value="theme-dark">Escuro</option><option value="theme-light">Claro</option><option value="theme-blue">Azul</option></select>
+      <button id="btnLogout" class="btn">Sair</button>
+    </div>
+  </div>
+  <div class="tabs">
+    <div class="tab active" data-tab="dashboard">Dashboard</div>
+    <div class="tab" data-tab="cadastro">Cadastro</div>
+    <div class="tab" data-tab="registros">Registros</div>
+    <div class="tab" data-tab="relatorios">Relatórios</div>
+    <div class="tab" data-tab="io">Importar/Exportar</div>
+    <div class="tab" data-tab="config">Configurações</div>
+  </div>
+</header>
+
+<main id="appMain" style="display:none">
+  <!-- Dashboard -->
+  <section id="view-dashboard" class="view active">
+    <div class="card">
+      <h2>Bem-vindo, <span id="dashUser"></span></h2>
+      <div class="kpi" id="dashKpi"></div>
+    </div>
+    <div class="card">
+      <h2>Gráficos rápidos</h2>
+      <canvas id="dashChartStatus" width="520" height="220"></canvas>
+      <canvas id="dashChartTecnico" width="520" height="220"></canvas>
+    </div>
+    <div class="card">
+      <h2>Últimos fluxos</h2>
+      <ul id="dashRecent"></ul>
+    </div>
+    <div class="card">
+      <h2>Atalhos</h2>
+      <div class="actions">
+        <button class="btn primary" onclick="goTo('cadastro')">Novo fluxo</button>
+        <button class="btn" onclick="goTo('registros')">Ver registros</button>
+        <button class="btn" onclick="goTo('relatorios')">Relatórios</button>
+        <button class="btn" onclick="goTo('io')">Importar/Exportar</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Cadastro -->
+  <section id="view-cadastro" class="view">
+    <div class="card">
+      <h2>Cadastrar novo fluxo</h2>
+      <form id="formCadastro" class="grid-3">
+        <div><label>Data</label><input name="DATA" placeholder="dd/mm/aaaa" required /></div>
+        <div><label>CNPJ</label><input name="CNPJ" placeholder="00.000.000/0000-00" required /></div>
+        <div><label>Razão social</label><input name="RAZÃO SOCIAL" placeholder="Nome da entidade" required /></div>
+        <div><label>Nº processo</label><input name="Nº PROCESSO" placeholder="Ex.: SCC 1234/2025" /></div>
+        <div><label>Nº TR</label><input name="Nº TR" placeholder="Ex.: 2024TR999" /></div>
+        <div><label>Setor atual</label><input name="SETOR ATUAL" placeholder="Ex.: FCEE/SEPCO, SCC/FLN" /></div>
+        <div><label>Assunto</label><input name="ASSUNTO" placeholder="Assunto principal" /></div>
+        <div><label>Assunto 2</label><input name="ASSUNTO 2" placeholder="Assunto secundário" /></div>
+        <div><label>Movimentação</label><input name="MOVIMENTAÇÃO" placeholder="Ex.: DILIGÊNCIA, TAREFA..." /></div>
+        <div><label>Data movimentação</label><input name="DATA MOVIMENTAÇÃO" placeholder="dd/mm/aaaa" /></div>
+        <div><label>Técnico</label><input name="TÉCNICO" placeholder="Responsável" /></div>
+        <div><label>Status</label>
+          <select name="STATUS">
+            <option>EM ANDAMENTO</option><option>FINALIZADO</option><option>TRAMITADO</option><option>ARQUIVADO</option>
+            <option>AGUARDANDO DOCUMENTOS</option><option>AGUARDANDO NO NGC</option><option>PARA FAZER</option>
+          </select>
+        </div>
+        <div class="full"><label>Observações</label><textarea name="OBSERVAÇÕES" rows="3" placeholder="Detalhes, notas internas"></textarea></div>
+        <button class="btn primary full" type="submit">Adicionar fluxo</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- Registros -->
+  <section id="view-registros" class="view">
+    <div class="card">
+      <h2>Registros</h2>
+      <div class="actions">
+        <select id="filterStatus"><option value="">Status (todos)</option></select>
+        <select id="filterTecnico"><option value="">Técnico (todos)</option></select>
+        <select id="filterSetor"><option value="">Setor (todos)</option></select>
+        <select id="filterAssunto"><option value="">Assunto (todos)</option></select>
+        <button id="clearFilters" class="btn">Limpar filtros</button>
+      </div>
+      <div style="overflow:auto; max-height:60vh; margin-top:8px;">
+        <table>
+          <thead><tr id="theadRow"></tr></thead>
+          <tbody id="tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- Relatórios -->
+  <section id="view-relatorios" class="view">
+    <div class="card">
+      <h2>Relatórios</h2>
+      <div class="kpi" id="kpi"></div>
+      <h3>Distribuição por status</h3>
+      <div id="distStatus" class="chips"></div>
+      <canvas id="chartStatus" width="600" height="240"></canvas>
+      <h3>Distribuição por técnico</h3>
+      <div id="distTecnico" class="chips"></div>
+      <canvas id="chartTecnico" width="600" height="240"></canvas>
+      <h3>Distribuição por setor</h3>
+      <div id="distSetor" class="chips"></div>
+    </div>
+  </section>
+
+  <!-- Importar/Exportar -->
+  <section id="view-io" class="view">
+    <div class="card">
+      <h2>Importar / Exportar</h2>
+      <div class="actions">
+        <input type="file" id="fileCsv" accept=".csv" />
+        <button id="exportCsv" class="btn primary">Exportar CSV</button>
+        <button id="clearDb" class="btn danger">Limpar banco</button>
+      </div>
+      <div class="chips" style="margin-top:8px;">
+        <span class="chip">Aceita vírgula ou ponto e vírgula</span>
+        <span class="chip">Cabeçalho = primeira linha</span>
+        <span class="chip">CSV UTF-8 recomendado</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- Configurações -->
+  <section id="view-config" class="view">
+    <div class="card">
+      <h2>Configurações</h2>
+      <div class="grid-2">
+        <div class="full">
+          <label>Tema</label>
+          <select id="themeConfig"><option value="theme-dark">Escuro</option><option value="theme-light">Claro</option><option value="theme-blue">Azul</option></select>
+        </div>
+        <div class="full">
+          <h3>Conta</h3>
+          <label>Alterar senha</label>
+          <input id="newPass" type="password" placeholder="Nova senha" />
+          <button id="btnChangePass" class="btn">Atualizar senha</button>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div id="toast" class="toast"></div>
+
+<script>
+/* ===== Constantes ===== */
+const COLUMNS = ["DATA","CNPJ","RAZÃO SOCIAL","Nº PROCESSO","Nº TR","SIGEF / FCEE 450021","SETOR ATUAL","ASSUNTO","ASSUNTO 2","MOVIMENTAÇÃO","DATA MOVIMENTAÇÃO","TÉCNICO","STATUS","OBSERVAÇÕES"];
+const DB_NAME = "workflow_full_2025";
+const DB_VER = 1;
+let db;
+let rows = [], viewRows = [];
+
+/* ===== Sessão & util ===== */
+const SESSION_KEY = "workflow_session";
+function hash(str){ let h=0; for(let i=0;i<str.length;i++){ h=((h<<5)-h)+str.charCodeAt(i); h|=0; } return String(h); }
+function setSession(user, ttlMinutes=240){ const exp=Date.now()+ttlMinutes*60*1000; localStorage.setItem(SESSION_KEY, JSON.stringify({ user, exp })); }
+function getSession(){ const s=localStorage.getItem(SESSION_KEY); if(!s) return null; const o=JSON.parse(s); if(Date.now()>o.exp){ localStorage.removeItem(SESSION_KEY); return null; } return o; }
+function clearSession(){ localStorage.removeItem(SESSION_KEY); }
+function showToast(msg,type="success"){ const t=document.getElementById("toast"); t.textContent=msg; t.className="toast "+type+" show"; setTimeout(()=>{ t.className="toast "+type; }, 2200); }
+function goTo(tab){ document.querySelectorAll(".tab").forEach(t=>t.classList.remove("active")); document.querySelectorAll(".view").forEach(v=>v.classList.remove("active")); document.querySelector(`.tab[data-tab="${tab}"]`).classList.add("active"); document.getElementById("view-"+tab).classList.add("active"); }
+
+/* ===== IndexedDB ===== */
+function openDB(){
+  return new Promise((resolve,reject)=>{
+    const req=indexedDB.open(DB_NAME, DB_VER);
+    req.onupgradeneeded=e=>{
+      const dbx=e.target.result;
+      if(!dbx.objectStoreNames.contains("fluxos")){
+        const store=dbx.createObjectStore("fluxos",{ keyPath:"id", autoIncrement:true });
+        store.createIndex("STATUS","STATUS"); store.createIndex("TÉCNICO","TÉCNICO"); store.createIndex("SETOR","SETOR ATUAL"); store.createIndex("ASSUNTO","ASSUNTO"); store.createIndex("ASSUNTO2","ASSUNTO 2");
+      }
+      if(!dbx.objectStoreNames.contains("meta")) dbx.createObjectStore("meta",{ keyPath:"key" });
+      if(!dbx.objectStoreNames.contains("users")) dbx.createObjectStore("users",{ keyPath:"user" });
+    };
+    req.onsuccess=e=>{ db=e.target.result; resolve(db); };
+    req.onerror=e=>reject(e);
+  });
+}
+function dbGetAll(){ return new Promise((resolve,reject)=>{ const tx=db.transaction(["fluxos"],"readonly"); const req=tx.objectStore("fluxos").getAll(); req.onsuccess=()=>resolve(req.result||[]); req.onerror=e=>reject(e); }); }
+function dbAddRow(row){ return new Promise((resolve,reject)=>{ const tx=db.transaction(["fluxos"],"readwrite"); tx.objectStore("fluxos").add(row).onsuccess=()=>resolve(); tx.onerror=e=>reject(e); }); }
+function dbBulkAdd(list){ return new Promise((resolve,reject)=>{ const tx=db.transaction(["fluxos"],"readwrite"); const st=tx.objectStore("fluxos"); list.forEach(r=>st.add(r)); tx.oncomplete=()=>resolve(); tx.onerror=e=>reject(e); }); }
+function dbUpdate(row){ return new Promise((resolve,reject)=>{ const tx=db.transaction(["fluxos"],"readwrite"); tx.objectStore("fluxos").put(row).onsuccess=()=>resolve(); tx.onerror=e=>reject(e); }); }
+function dbDelete(id){ return new Promise((resolve,reject)=>{ const tx=db.transaction(["fluxos"],"readwrite"); tx.objectStore("fluxos").delete(id).onsuccess=()=>resolve(); tx.onerror=e=>reject(e); }); }
+function dbClear(){ return new Promise((resolve,reject)=>{ const tx=db.transaction(["fluxos"],"readwrite"); tx.objectStore("fluxos").clear().onsuccess=()=>resolve(); tx.onerror=e=>reject(e); }); }
+function dbSetMeta(key,value){ return new Promise((resolve,reject)=>{ const tx=db.transaction(["meta"],"readwrite"); tx.objectStore("meta").put({ key, value }).onsuccess=()=>resolve(); tx.onerror=e=>reject(e); }); }
+function dbGetMeta(key){ return new Promise((resolve,reject)=>{ const tx=db.transaction(["meta"],"readonly"); const req=tx.objectStore("meta").get(key); req.onsuccess=()=>resolve(req.result?req.result.value:null); req.onerror=e=>reject(e); }); }
+function dbUserGet(user){ return new Promise((resolve,reject)=>{ const tx=db.transaction(["users"],"readonly"); const req=tx.objectStore("users").get(user); req.onsuccess=()=>resolve(req.result||null); req.onerror=e=>reject(e); }); }
+function dbUserPut(user, passHash){ return new Promise((resolve,reject)=>{ const tx=db.transaction(["users"],"readwrite"); tx.objectStore("users").put({ user, passHash }).onsuccess=()=>resolve(); tx.onerror=e=>reject(e); }); }
+
+/* ===== Normalização ===== */
+function normalizeRow(row){
+  if(row["CNPJ"]){ let c=row["CNPJ"].replace(/\D/g,""); if(c.length===14) row["CNPJ"]=c.replace(/(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})/,"$1.$2.$3/$4-$5"); }
+  ["DATA","DATA MOVIMENTAÇÃO"].forEach(f=>{ if(row[f]) row[f]=normalizeDate(row[f]); });
+  if(row["SETOR ATUAL"]) row["SETOR ATUAL"]=row["SETOR ATUAL"].trim().toUpperCase().replace(/\s+/g,"");
+  if(row["STATUS"]) row["STATUS"]=row["STATUS"].trim().toUpperCase();
+  return row;
+}
+function normalizeDate(str){ const s=(str||"").replace(/[^\d/]/g,""); const p=s.split("/"); if(p.length>=3){ let [d,m,y]=p; if(y && y.length===2) y="20"+y; return `${String(d||"").padStart(2,"0")}/${String(m||"").padStart(2,"0")}/${y||""}`; } return str||""; }
+
+/* ===== CSV (cabeçalho = primeira linha) ===== */
+function detectDelimiter(line){ const c=(line.match(/,/g)||[]).length; const s=(line.match(/;/g)||[]).length; return s>c?";":","; }
+function splitCSVLine(line,delim){ const res=[]; let cur="",inQ=false; for(let i=0;i<line.length;i++){ const ch=line[i]; if(ch==='"'){ if(inQ && line[i+1]==='"'){ cur+='"'; i++; } else { inQ=!inQ; } } else if(ch===delim && !inQ){ res.push(cur); cur=""; } else { cur+=ch; } } res.push(cur); return res; }
+function parseCSV(text){
+  text=text.replace(/^\uFEFF/,"").replace(/\r\n/g,"\n").replace(/\r/g,"\n");
+  const lines=text.split("\n").filter(Boolean); if(!lines.length) return [];
+  const delim=detectDelimiter(lines[0]); const header=splitCSVLine(lines[0],delim).map(s=>s.trim().toUpperCase());
+  const out=[]; for(let i=1;i<lines.length;i++){ const parts=splitCSVLine(lines[i],delim); const obj={};
+    COLUMNS.forEach(col=>{ const idx=header.findIndex(h=>h.includes(col.split(" ")[0])); obj[col]=idx>=0?(parts[idx]||"").trim():""; });
+    if(Object.values(obj).some(v=>v)) out.push(normalizeRow(obj));
+  } return out;
+}
+
+/* ===== Renderização tabela e relatórios ===== */
+function renderTable(){
+  const thead=document.getElementById("theadRow"); thead.innerHTML="";
+  COLUMNS.concat(["Ações"]).forEach(c=>{ const th=document.createElement("th"); th.textContent=c; thead.appendChild(th); });
+  const tbody=document.getElementById("tbody"); tbody.innerHTML="";
+  viewRows.forEach(row=>{
+    const tr=document.createElement("tr");
+    COLUMNS.forEach(col=>{
+      const td=document.createElement("td"); const v=row[col]||"";
+      if(col==="STATUS"){ const span=document.createElement("span"); span.textContent=v||"—"; span.className="status "+(v?v.replace(/\s/g,"\\ "):""); td.appendChild(span); }
+      else { const span=document.createElement("span"); span.textContent=v; td.appendChild(span); }
+      td.contentEditable = col!=="STATUS";
+      td.addEventListener("blur", async e=>{
+        const nv=e.target.textContent.trim();
+        if((row[col]||"")!==nv){ row[col]=nv; normalizeRow(row); await dbUpdate(row); showToast("Registro atualizado"); computeReports(); renderDashboard(); }
+      });
+      tr.appendChild(td);
+    });
+    const tdA=document.createElement("td");
+    const btnDel=document.createElement("button"); btnDel.textContent="Excluir"; btnDel.className="btn danger";
+    btnDel.addEventListener("click", async ()=>{ await dbDelete(row.id); await loadRows(); showToast("Registro excluído"); });
+    tdA.appendChild(btnDel);
+    tr.appendChild(tdA);
+    tbody.appendChild(tr);
+  });
+}
+
+function groupBy(arr,key){ const map={}; arr.forEach(r=>{ const k=(r[key]||"—").trim(); if(!map[k]) map[k]=[]; map[k].push(r); }); return map; }
+function renderChips(group){ const keys=Object.keys(group).sort((a,b)=>group[b].length-group[a].length); return keys.map(k=>`<span class="chip">${k}: ${group[k].length}</span>`).join(" "); }
+
+function computeReports(){
+  const byStatus=groupBy(viewRows,"STATUS"), byTec=groupBy(viewRows,"TÉCNICO"), bySetor=groupBy(viewRows,"SETOR ATUAL");
+  const total=viewRows.length, fin=byStatus["FINALIZADO"]?.length||0, and=byStatus["EM ANDAMENTO"]?.length||0, tra=byStatus["TRAMITADO"]?.length||0, arq=byStatus["ARQUIVADO"]?.length||0;
+  document.getElementById("kpi").innerHTML = `
+    <div class="item"><div class="label">Total</div><div class="value">${total}</div></div>
+    <div class="item"><div class="label">Em andamento</div><div class="value">${and}</div></div>
+    <div class="item"><div class="label">Finalizados</div><div class="value">${fin}</div></div>
+    <div class="item"><div class="label">Tramitados</div><div class="value">${tra}</div></div>
+    <div class="item"><div class="label">Arquivados</div><div class="value">${arq}</div></div>`;
+  document.getElementById("distStatus").innerHTML=renderChips(byStatus);
+  document.getElementById("distTecnico").innerHTML=renderChips(byTec);
+  document.getElementById("distSetor").innerHTML=renderChips(bySetor);
+  drawBarChart("chartStatus", byStatus);
+  drawPieChart("chartTecnico", byTec);
+}
+
+/* ===== Dashboard ===== */
+function renderDashboard(){
+  const byStatus=groupBy(rows,"STATUS");
+  const total=rows.length, and=byStatus["EM ANDAMENTO"]?.length||0, fin=byStatus["FINALIZADO"]?.length||0, tra=byStatus["TRAMITADO"]?.length||0, arq=byStatus["ARQUIVADO"]?.length||0;
+  document.getElementById("dashKpi").innerHTML = `
+    <div class="item"><div class="label">Total</div><div class="value">${total}</div></div>
+    <div class="item"><div class="label">Em andamento</div><div class="value">${and}</div></div>
+    <div class="item"><div class="label">Finalizados</div><div class="value">${fin}</div></div>
+    <div class="item"><div class="label">Tramitados</div><div class="value">${tra}</div></div>
+    <div class="item"><div class="label">Arquivados</div><div class="value">${arq}</div></div>`;
+  drawBarChart("dashChartStatus", byStatus);
+  const byTec=groupBy(rows,"TÉCNICO"); drawPieChart("dashChartTecnico", byTec);
+  const recent=rows.slice(-5).reverse();
+  document.getElementById("dashRecent").innerHTML = recent.map(r=>`<li>${(r["DATA"]||"—")} — ${(r["RAZÃO SOCIAL"]||"—")} (${r["STATUS"]||"—"})</li>`).join("");
+  const s=getSession(); if(s) document.getElementById("dashUser").textContent=s.user;
+}
+
+/* ===== Gráficos ===== */
+function pieColor(i){ const p=["#60a5fa","#86efac","#fca5a5","#f59e0b","#c084fc","#22c55e","#fb7185","#34d399","#a3e635","#93c5fd"]; return p[i%p.length]; }
+function drawBarChart(id,group){
+  const c=document.getElementById(id); if(!c) return; const ctx=c.getContext("2d"); ctx.clearRect(0,0,c.width,c.height);
+  const keys=Object.keys(group); if(!keys.length) return; const vals=keys.map(k=>group[k].length); const max=Math.max(...vals,1);
+  const m=40,w=c.width-m*2,h=c.height-m*2, bw=Math.max(24, w/(keys.length*1.6));
+  ctx.strokeStyle=getComputedStyle(document.body).getPropertyValue('--border'); ctx.beginPath(); ctx.moveTo(m,c.height-m); ctx.lineTo(c.width-m,c.height-m); ctx.stroke();
+  keys.forEach((k,i)=>{ const bh=(vals[i]/max)*h; const x=m+i*bw*1.4; const y=c.height-m-bh;
+    ctx.fillStyle=getComputedStyle(document.body).getPropertyValue('--primary'); ctx.fillRect(x,y,bw,bh);
+    ctx.fillStyle=getComputedStyle(document.body).getPropertyValue('--text'); ctx.font="12px Arial";
+    ctx.fillText(vals[i], x, y-4); const label=k.length>14?k.slice(0,14)+"…":k; ctx.fillText(label, x, c.height-m+14);
+  });
+}
+function drawPieChart(id,group){
+  const c=document.getElementById(id); if(!c) return; const ctx=c.getContext("2d"); ctx.clearRect(0,0,c.width,c.height);
+  const keys=Object.keys(group); if(!keys.length) return; const vals=keys.map(k=>group[k].length); const total=vals.reduce((a,b)=>a+b,0);
+  const cx=c.width/2, cy=c.height/2, r=Math.min(cx,cy)-12; let start=0;
+  keys.forEach((k,i)=>{ const f=vals[i]/total, end=start+f*2*Math.PI; ctx.beginPath(); ctx.moveTo(cx,cy); ctx.arc(cx,cy,r,start,end); ctx.closePath(); ctx.fillStyle=pieColor(i); ctx.fill(); start=end; });
+  ctx.font="12px Arial"; let lx=10, ly=16;
+  keys.forEach((k,i)=>{ ctx.fillStyle=pieColor(i); ctx.fillRect(lx,ly-10,12,12); ctx.fillStyle=getComputedStyle(document.body).getPropertyValue('--text'); const label=k.length>26?k.slice(0,26)+"…":k; ctx.fillText(`${label}: ${group[k].length}`, lx+18, ly); ly+=16; });
+}
+
+/* ===== Filtros e busca ===== */
+function populateFilters(){
+  const setStatus=new Set(), setTec=new Set(), setSetor=new Set(), setAss=new Set();
+  rows.forEach(r=>{ if(r["STATUS"])setStatus.add(r["STATUS"]); if(r["TÉCNICO"])setTec.add(r["TÉCNICO"]); if(r["SETOR ATUAL"])setSetor.add(r["SETOR ATUAL"]); if(r["ASSUNTO"])setAss.add(r["ASSUNTO"]); if(r["ASSUNTO 2"])setAss.add(r["ASSUNTO 2"]); });
+  fillSelect("filterStatus", setStatus, "Status (todos)"); fillSelect("filterTecnico", setTec, "Técnico (todos)"); fillSelect("filterSetor", setSetor, "Setor (todos)"); fillSelect("filterAssunto", setAss, "Assunto (todos)");
+}
+function fillSelect(id,set,first){ const sel=document.getElementById(id); const cur=sel.value; sel.innerHTML=`<option value="">${first}</option>`;
+  Array.from(set).sort().forEach(v=>{ const opt=document.createElement("option"); opt.textContent=v; sel.appendChild(opt); });
+  if (Array.from(set).includes(cur)) sel.value=cur;
+}
+function applyFilters(){
+  const q=(document.getElementById("globalSearch").value||"").toLowerCase();
+  const fs=document.getElementById("filterStatus").value, ft=document.getElementById("filterTecnico").value, fse=document.getElementById("filterSetor").value, fa=document.getElementById("filterAssunto").value;
+  viewRows = rows.filter(r=>{
+    const hay=Object.values(r).join(" ").toLowerCase();
+    if(q && !hay.includes(q)) return false;
+    if(fs && (r["STATUS"]||"")!==fs) return false;
+    if(ft && (r["TÉCNICO"]||"")!==ft) return false;
+    if(fse && (r["SETOR ATUAL"]||"")!==fse) return false;
+    const a1=r["ASSUNTO"]||"", a2=r["ASSUNTO 2"]||"";
+    if(fa && a1!==fa && a2!==fa) return false;
+    return true;
+  });
+  renderTable(); computeReports(); renderDashboard();
+}
+
+/* ===== IO ===== */
+document.getElementById("fileCsv").addEventListener("change", async e=>{
+  const file=e.target.files[0]; if(!file) return;
+  try{ const text=await file.text(); const parsed=parseCSV(text); await dbBulkAdd(parsed); showToast(`Importado: ${file.name}. Registros: ${parsed.length}.`); await loadRows(); }
+  catch(err){ console.error(err); showToast("Erro ao importar CSV. Use CSV UTF-8 com cabeçalho na primeira linha.","error"); }
+});
+document.getElementById("exportCsv").addEventListener("click", ()=>{
+  const header=COLUMNS.join(","); const body=viewRows.map(r=>COLUMNS.map(c=>csvEsc(r[c]||"")).join(",")).join("\n");
+  const blob=new Blob([header+"\n"+body],{type:"text/csv;charset=utf-8;"}); const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download="fluxos_export.csv"; a.click();
+});
+function csvEsc(v){ return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v; }
+document.getElementById("clearDb").addEventListener("click", async ()=>{
+  if(!confirm("Tem certeza que deseja limpar todo o banco?")) return;
+  await dbClear(); await loadRows(); showToast("Banco limpo.");
+});
+
+/* ===== Cadastro ===== */
+document.getElementById("formCadastro").addEventListener("submit", async e=>{
+  e.preventDefault();
+  const data={}; COLUMNS.forEach(c=>{ const el=e.target.querySelector(`[name="${c}"]`); data[c]=el?el.value:""; });
+  normalizeRow(data); await dbAddRow(data); e.target.reset(); showToast("Fluxo cadastrado e salvo."); await loadRows();
+});
+
+/* ===== Login & conta ===== */
+document.getElementById("btnSetup").addEventListener("click", async ()=>{
+  const u=document.getElementById("setupUser").value.trim(), p=document.getElementById("setupPass").value.trim();
+  if(!u || !p){ setMsg("setupMsg","Informe usuário e senha.","err"); return; }
+  const exists=await dbUserGet(u); if(exists){ setMsg("setupMsg","Usuário já existe.","err"); return; }
+  await dbUserPut(u, hash(p)); setMsg("setupMsg","Administrador criado.","ok");
+});
+document.getElementById("btnLogin").addEventListener("click", async ()=>{
+  const u=document.getElementById("loginUser").value.trim(), p=document.getElementById("loginPass").value.trim();
+  const rec=await dbUserGet(u);
+  if(!rec || rec.passHash!==hash(p)){ setMsg("loginMsg","Usuário ou senha inválidos.","err"); return; }
+  setSession(u);
+  setMsg("loginMsg","Login realizado.","ok");
+  document.getElementById("loginView").style.display="none";
+  document.getElementById("appHeader").style.display="block";
+  document.getElementById("appMain").style.display="block";
+  await bootApp();
+  goTo("dashboard");
+});
+document.getElementById("btnLogout").addEventListener("click", ()=>{
+  clearSession();
+  document.getElementById("appHeader").style.display="none";
+  document.getElementById("appMain").style.display="none";
+  document.getElementById("loginView").style.display="flex";
+});
+document.getElementById("btnChangePass").addEventListener("click", async ()=>{
+  const s=getSession(); if(!s){ showToast("Sessão expirada. Entre novamente.","error"); return; }
+  const np=document.getElementById("newPass").value.trim(); if(np.length<4){ showToast("Senha muito curta.","error"); return; }
+  await dbUserPut(s.user, hash(np)); document.getElementById("newPass").value=""; showToast("Senha atualizada.");
+});
+function setMsg(id,text,kind){ const el=document.getElementById(id); el.textContent=text; el.className="login-msg "+kind; }
+
+/* ===== Tema ===== */
+document.getElementById("theme").addEventListener("change", e=>{ document.body.className=e.target.value; dbSetMeta("theme", e.target.value); });
+document.getElementById("loginTheme").addEventListener("change", e=>{ document.body.className=e.target.value; });
+document.getElementById("themeConfig").addEventListener("change", async e=>{ await dbSetMeta("theme", e.target.value); document.body.className=e.target.value; document.getElementById("theme").value=e.target.value; document.getElementById("loginTheme").value=e.target.value; showToast("Tema salvo."); });
+
+/* ===== Tabs ===== */
+document.querySelectorAll(".tab").forEach(tab=>{
+  tab.addEventListener("click", e=>{
+    document.querySelectorAll(".tab").forEach(t=>t.classList.remove("active"));
+    e.currentTarget.classList.add("active");
+    const name=e.currentTarget.getAttribute("data-tab");
+    document.querySelectorAll(".view").forEach(v=>v.classList.remove("active"));
+    document.getElementById("view-"+name).classList.add("active");
+  });
+});
+
+/* ===== Eventos filtros/busca ===== */
+document.getElementById("globalSearch").addEventListener("input", applyFilters);
+["filterStatus","filterTecnico","filterSetor","filterAssunto"].forEach(id=>document.getElementById(id).addEventListener("change", applyFilters));
+document.getElementById("clearFilters").addEventListener("click", ()=>{ ["filterStatus","filterTecnico","filterSetor","filterAssunto"].forEach(id=>document.getElementById(id).value=""); document.getElementById("globalSearch").value=""; applyFilters(); });
+
+/* ===== Boot ===== */
+async function loadRows(){ rows=await dbGetAll(); viewRows=rows.slice(); populateFilters(); renderTable(); computeReports(); renderDashboard(); }
+async function bootApp(){
+  const theme=await dbGetMeta("theme"); if(theme){ document.body.className=theme; document.getElementById("theme").value=theme; document.getElementById("loginTheme").value=theme; document.getElementById("themeConfig").value=theme; }
+  await loadRows();
+}
+openDB().then(async ()=>{
+  const s=getSession();
+  if(s){ document.getElementById("loginView").style.display="none"; document.getElementById("appHeader").style.display="block"; document.getElementById("appMain").style.display="block"; await bootApp(); goTo("dashboard"); }
+  else { document.getElementById("loginView").style.display="flex"; }
+}).catch(err=>{ console.error(err); alert("Falha ao abrir banco local."); });
+</script>
+</body>
+</html>
